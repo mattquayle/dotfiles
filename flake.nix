@@ -14,18 +14,12 @@
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, nix-homebrew, home-manager }: {
-    darwinConfigurations."mac" = nix-darwin.lib.darwinSystem {
-      modules = [
-	./configuration.nix
-	nix-homebrew.darwinModules.nix-homebrew
-	home-manager.darwinModules.home-manager
-	{
-	  home-manager.useGlobalPkgs = true;
-	  home-manager.useUserPackages = true;
-	  home-manager.users.matthewquayle = import ./home.nix;
-	}
-	];
+  outputs = inputs@{ self, nix-darwin, ... }: {
+    darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
+      specialArgs = { inherit inputs; };
+      modules = [ ./configuration.nix ];
     };
+
+    checks.aarch64-darwin.mac-evaluation = self.darwinConfigurations.mac.system;
   };
 }
