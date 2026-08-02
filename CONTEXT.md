@@ -68,6 +68,50 @@ _Avoid_: Workstation with an unused monitor, graphical Target
 The native operating-system prerequisites and integrations outside the Portable Core, including GUI applications, terminal rendering, fonts, and native clipboard providers.
 _Avoid_: Portable Core, complete host management
 
+**Host Application**:
+A native GUI application or operating-system integration declared for a long-lived Target but excluded from the Portable Core. Its installation source and compatibility policy are Target-specific.
+_Avoid_: Portable Core package, Project Toolchain, undeclared global utility
+
+**Windows Host Baseline**:
+The deliberately small native layer managed through exact WinGet package identities: WSL2, the Managed WSL Target, PowerShell 7, WezTerm, Docker Desktop, and Hack Nerd Font. Optional applications such as VS Code and Bitwarden Desktop require explicit selection; developer command-line tools remain inside WSL.
+_Avoid_: Native duplicate toolchain, blanket WinGet upgrade, implicit optional application
+
+**Docker Host**:
+The platform-owned daemon and runtime integration beneath Development Containers. Docker Desktop owns Mac and Windows/WSL operation; the existing Docker Engine and NVIDIA runtime own DGX operation outside this repository.
+_Avoid_: Development Image, Portable Core, second WSL Docker daemon
+
+**Host Bootstrap**:
+The platform-native, idempotent entry point that preflights, plans, prepares Host Layer prerequisites, invokes Environment Activation, and verifies the result. The initial entry points target macOS, DGX, and Windows with WSL.
+_Avoid_: Environment Activation, package update, operating-system installer
+
+**Bootstrap Verification**:
+The redacted human- and machine-readable proof that Host Bootstrap prepared the intended Target, activated it idempotently, preserved its recovery paths, and satisfied its shell, source, Docker, architecture, and credential-adapter contracts.
+_Avoid_: Installation log, secret-bearing diagnostic, successful exit code without checks
+
+**Source Checkout**:
+The editable repository used by a long-lived Target, normally at `~/code/dotfiles` and exposed through the stable `~/.dotfiles` compatibility link. Home Manager may create out-of-store links from it; Development Images consume immutable snapshots instead.
+_Avoid_: Nix store source, container bind mount, silently relocated checkout
+
+**Adoption Backup**:
+A timestamped, permission-restricted, host-local backup created only by an explicit adoption operation before a conflicting path is replaced by managed configuration. It lives outside the repository and is never created by an ordinary bootstrap run.
+_Avoid_: Automatic overwrite, Git-tracked backup, general backup system
+
+**Administrator Boundary**:
+The planned and confirmed batch of Host Bootstrap prerequisites that requires elevation. It is isolated from user-level activation, never receives secrets, never elevates non-interactively, and records a resumable checkpoint instead of initiating a reboot.
+_Avoid_: Interleaved `sudo`, elevated Home Manager, automatic reboot
+
+**Managed WSL Target**:
+The non-destructively provisioned `Ubuntu-24.04` WSL2 distribution with systemd enabled that hosts the `wsl` Target. Its repositories live in the Linux filesystem, normally under `~/code`; other distributions remain untouched, and incompatible existing state requires an explicit migration.
+_Avoid_: Any installed Ubuntu distribution, `/mnt/c` development checkout, automatically replaced distribution
+
+**Environment Activation**:
+The declarative transition performed by nix-darwin plus Home Manager on macOS or standalone Home Manager on Linux. It consumes an already prepared Host Layer and does not provision Windows or host hardware.
+_Avoid_: Host Bootstrap, imperative installer, container startup
+
+**Nix Runtime**:
+The Determinate-owned Nix installation shared by long-lived Targets. Host Bootstrap may install it when absent, but an upstream, legacy, or unknown installation requires an explicit migration and is never uninstalled automatically.
+_Avoid_: Nix configuration flake, Home Manager, automatically replaced package manager
+
 **Compatibility Exception**:
 A documented Target-specific departure from exact Portable Core behavior where the platform cannot or should not provide the common behavior.
 _Avoid_: Untracked drift, arbitrary customization
@@ -75,6 +119,10 @@ _Avoid_: Untracked drift, arbitrary customization
 **Interactive Shell**:
 The user-facing command shell provided consistently across Targets. Zsh is the Interactive Shell; Bash remains a script and bootstrap dependency.
 _Avoid_: `/bin/sh`, project entrypoint, login-script interpreter
+
+**Interactive Shell Handoff**:
+The guarded transition from an operating-system-owned interactive Bash session to Home Manager's Zsh on Linux Targets. It preserves the native account login shell for scripts and recovery, while macOS continues to enter its system Zsh directly.
+_Avoid_: `chsh` to a Nix store path, non-interactive shell replacement, account login dependency on a Nix generation
 
 **Native Support**:
 A compatibility guarantee that a Target builds and runs on its declared CPU and operating-system architecture without cross-architecture emulation.
@@ -128,9 +176,17 @@ _Avoid_: Secret Materialization, shared container auth volume, image credential,
 An approved capability that opens host-local allowlisted HTTP(S) origins automatically for trusted source. Unknown origins require host confirmation; untrusted source and plain DGX SSH receive a clickable link instead of automatic opening.
 _Avoid_: General host command execution, arbitrary URI handler, guaranteed GUI on a Headless Target
 
+**Credential Adapter**:
+The Target-specific boundary that retains and supplies the Bootstrap Credential to the host broker: macOS Keychain, Windows Credential Manager through a fixed narrow helper for WSL, or a DGX systemd encrypted service credential bound to the host and TPM2. An unavailable or unqualified adapter makes the Target unsupported rather than permitting a weaker fallback.
+_Avoid_: Dotfile, environment variable, general host-command bridge, same-user sandbox
+
 **Bootstrap Credential**:
-The non-retrievable Bitwarden access token for one Machine Identity. Its working copy lives in macOS Keychain, Windows Credential Manager for WSL, or a validated OS-backed encrypted store on DGX; its recovery copy lives in Bitwarden Password Manager. No plaintext fallback is permitted.
+The non-retrievable Bitwarden access token for one Machine Identity. Its working copy lives behind the Target's Credential Adapter; its recovery copy lives in Bitwarden Password Manager. No plaintext fallback is permitted.
 _Avoid_: Vault secret, shared machine token, dotfile, container input
+
+**Credential Enrollment**:
+The explicit Host Bootstrap operation that accepts a Bootstrap Credential once through a hidden prompt and stores it through the Target's validated credential adapter. Ordinary bootstrap only verifies the adapter; tokens never enter arguments, environment variables, files, logs, or shell history.
+_Avoid_: Environment-file setup, command-line token, plaintext fallback
 
 **Credential Rotation**:
 The overlap-first replacement of an expiring credential: create, install, test, then revoke. Machine tokens initially expire after 90 days. Suspected host compromise rotates everything its Machine Identity could retrieve; suspected container compromise follows that container's Secret Entitlement and exposed capabilities.
