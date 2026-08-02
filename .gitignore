@@ -1,2 +1,4 @@
+.DS_Store
+*.log
 home/.config/herdr/session.json
 /migration-baseline.local.md
