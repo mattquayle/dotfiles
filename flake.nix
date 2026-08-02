@@ -14,7 +14,7 @@
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, ... }: {
+  outputs = inputs@{ self, nix-darwin, ... }: {
     darwinConfigurations.mac = nix-darwin.lib.darwinSystem {
       specialArgs = { inherit inputs; };
       modules = [ ./configuration.nix ];
