@@ -16,6 +16,54 @@ _Avoid_: Target, operating system, machine
 The Profile guaranteed on every Target, containing version-pinned portable tools and non-secret interactive configuration.
 _Avoid_: Dotfiles, base image, complete development environment
 
+**Environment Release**:
+An immutable, atomic revision that binds one exact Portable Core source and dependency graph to every qualified host and container artifact. A revision is supported only when the complete release set qualifies together.
+_Avoid_: Branch head, moving tag, partially published artifact set
+
+**Release Manifest**:
+The public, non-secret identity record for an Environment Release, linking its human-readable version to exact source, dependency, artifact, software-inventory, and provenance identities.
+_Avoid_: Package lock file, mutable release notes, artifact tag
+
+**Multi-Architecture Artifact**:
+A single Consumer Pin that resolves to independently qualified native variants for every supported container architecture. Its shared identity does not permit emulation or hide a missing architecture.
+_Avoid_: Architecture-specific project pin, emulated compatibility, moving image tag
+
+**Release Candidate**:
+An exact revision under qualification that has not been promoted to an Environment Release. It may produce gated artifacts, but no consumer treats it as supported until the complete release set is promoted.
+_Avoid_: Main branch, pre-release version range, partially supported release
+
+**Release Promotion**:
+The deliberate final transition that publishes the immutable identity of a fully qualified Release Candidate. Promotion never follows a branch automatically and cannot make a partial artifact set supported.
+_Avoid_: Successful build, merge to main, moving latest tag
+
+**Publishing Boundary**:
+The final protected release stage that alone may publish artifacts and provenance after every qualification gate succeeds. Build and validation stages remain unable to publish.
+_Avoid_: General CI permissions, stored registry credential, pull-request publisher
+
+**Consumer Pin**:
+The exact Environment Release identity selected by a Target or project, keeping source, dependencies, and artifacts from one release together. It never follows a branch, range, or moving artifact name.
+_Avoid_: Update channel, latest tag, independently selected component versions
+
+**Modified Environment**:
+A long-lived Target whose editable active source differs from its Consumer Pin. It remains useful for development but is reported as unqualified until its changes belong to an Environment Release.
+_Avoid_: Broken environment, supported release, unreported drift
+
+**Update Proposal**:
+A reviewable change that advances one or more dependency or artifact pins without merging, promoting, or activating them. Routine proposals may be automated, but acceptance remains a human decision.
+_Avoid_: Automatic upgrade, Environment Release, background host update
+
+**Release Application**:
+The deliberate transition of one long-lived Target from its current Consumer Pin to another qualified Environment Release. Targets apply releases independently, and a failed application leaves the prior environment active.
+_Avoid_: Fleet rollout, background update, Release Promotion
+
+**Environment Rollback**:
+The restoration of one Target's prior Consumer Pin and declarative generation without reverting Development State, secrets, project data, or other external state. It selects an existing Environment Release and never changes that release.
+_Avoid_: Data restore, release rebuild, automatic deletion of local edits
+
+**Withdrawn Release**:
+An immutable Environment Release excluded from future Update Proposals because a functional, compatibility, or security defect was discovered after promotion. Existing consumers are warned but remain pinned until a human selects a replacement.
+_Avoid_: Deleted release, overwritten version, automatic rollback
+
 **Project Toolchain**:
 The project-owned languages, CUDA version, dependencies, build tools, and services needed to develop one project. It composes with the Portable Core but is not selected or pinned by this repository.
 _Avoid_: Portable Core, global toolset, Host Layer
