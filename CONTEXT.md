@@ -16,8 +16,40 @@ _Avoid_: Target, operating system, machine
 The Profile guaranteed on every Target, containing version-pinned portable tools and non-secret interactive configuration.
 _Avoid_: Dotfiles, base image, complete development environment
 
+**Project Toolchain**:
+The project-owned languages, CUDA version, dependencies, build tools, and services needed to develop one project. It composes with the Portable Core but is not selected or pinned by this repository.
+_Avoid_: Portable Core, global toolset, Host Layer
+
+**Development Image**:
+The project-owned container image that combines one Project Toolchain with the Portable Core. A cross-launch project defines it once and uses the same definition through Dev Containers, Docker Compose, and direct Docker.
+_Avoid_: Portable Core, shared dotfiles base image, production image
+
+**Installer Carrier**:
+A public, multi-architecture OCI image pinned by digest that carries only the Portable Core installer and its locked source snapshot into a project-owned Development Image. It is an immutable build adapter, not an image ancestry or runtime environment.
+_Avoid_: Development Image, shared base image, downloaded install script, credentialed artifact
+
+**Consumption Mode**:
+One of two exclusive ways a project receives the Portable Core: a Dev-Container-only project uses the Feature, while a cross-launch project uses a Development Image built from the Installer Carrier. A project never declares both.
+_Avoid_: Launch mechanism, mixed Feature and Carrier configuration, automatic mode switching
+
+**Development Environment Manifest**:
+The visible, versioned `dev-environment.yaml` file at a project root that contains only its Secret Requests and Capability Requests. Image, toolchain, service, port, and GPU configuration remain in native container files.
+_Avoid_: Hidden policy file, container orchestrator, private entitlement mapping
+
+**Workspace Service**:
+The Compose service named `workspace` that supplies the shared runtime topology for a cross-launch project. Dev Containers attach to it; direct Docker reuses its Development Image but guarantees only a single-container path.
+_Avoid_: Development Image, duplicated Dev Container runtime, full direct-Docker orchestration
+
+**Development State**:
+Per-repository, per-Target persistent shell history, XDG state, and disposable caches mounted separately from the Container User's home. It excludes secrets and Codex authentication and may be used by secretless native sessions.
+_Avoid_: Persistent home directory, Project Toolchain data, Codex Session, shared cross-project cache
+
+**Workspace**:
+The single repository checkout mounted at `/workspace` inside every Development Image, independent of its host path or launch mechanism.
+_Avoid_: Host checkout path, repository-named container path, multi-repository home mount
+
 **Container User**:
-The project-selected non-root account that receives the Portable Core inside a Development Container. Its name and numeric identity may vary with the project image and bind-mount requirements.
+A project-selected non-root account declared as the Development Image's final user and given the Portable Core. Its name is stable within a project; Dev Containers adapt its numeric identity, Linux and WSL brokered builds map it to the host, and macOS Docker Desktop retains the image default.
 _Avoid_: Fixed `dev` user, root user, host account
 
 **Host Account**:
@@ -57,12 +89,20 @@ A public, value-free repository declaration of a logical secret alias, purpose, 
 _Avoid_: Secret value, Bitwarden mapping, entitlement, checked-in environment file
 
 **Secret Entitlement**:
-A host-local, unsynchronized grant binding a registered checkout identity and canonical Git origin to the exact digest of an approved Secret Request, with private mappings from its logical aliases to vault secrets. A new checkout, changed origin, changed request digest, or rebuilt host requires deliberate approval again.
+A host-local, unsynchronized grant binding a registered checkout identity, canonical Git origin, Source Trust policy, and exact request digest to private vault mappings. A new checkout, changed origin, changed request digest, or rebuilt host requires deliberate approval again.
 _Avoid_: Repository manifest, Bitwarden project membership, approval of arbitrary repositories
+
+**Source Trust**:
+A host-local policy identifying checkout refs permitted to reuse a Secret Entitlement as their commits change. Unknown refs, forks, detached commits, and dirty worktrees are secretless unless granted one-session approval bound to their exact commit and working-tree digest.
+_Avoid_: Secret Entitlement, repository ownership, assumption that all local code is trusted
 
 **Secret Broker**:
 The trusted host-side launcher that resolves approved Secret Requests through private mappings, retrieves only those values from Bitwarden, injects them into a Development Container, and cleans them up. It never gives a container the Bitwarden machine token or state directory.
 _Avoid_: Container-side `bws`, checked-in secret loader, general environment exporter
+
+**Brokered Session**:
+A development-container session started through the Secret Broker and therefore eligible for approved secrets and capabilities. A session started directly through native container tooling is intentionally secretless.
+_Avoid_: Every container invocation, privileged container, implicit credential sharing
 
 **Machine Identity**:
 A named, read-only Bitwarden machine account and expiring access token assigned to exactly one long-lived Target. Mac and WSL initially read all Secret Trust Domains; DGX reads `developer-core` and `project-private`, but not `package-publishing`.
@@ -77,15 +117,15 @@ A build-phase Secret Request materialized only through a BuildKit secret mount. 
 _Avoid_: Runtime secret, build argument, image credential, cached package token
 
 **Capability Request**:
-A public repository request for a non-value credential capability such as `ssh-agent`. Approval is part of the Secret Entitlement. SSH access forwards only a constrained agent socket holding the Target's distinct development key, never private-key files or the full host agent.
-_Avoid_: Secret Request, implicit socket mount, shared cross-host private key
+A public repository request for a non-value credential capability such as `ssh-agent`, with explicit required or optional status. Approval is part of the Secret Entitlement; unavailable required capabilities stop before startup, while omitted optional capabilities are reported.
+_Avoid_: Secret Request, GPU access, implicit socket mount, shared cross-host private key
 
 **Codex Session**:
 A refreshable Codex login stored in a private persistent volume scoped to one approved repository on one Target. Codex is installed everywhere, but a new or unapproved repository remains logged out and receives no shared host authentication state.
 _Avoid_: Secret Materialization, shared container auth volume, image credential, Bitwarden secret
 
 **Browser Handoff**:
-An approved container capability that passes only `http` or `https` URLs to the Host Layer for opening in the user's browser. Mac and WSL open the host browser; supported remote editors may bridge DGX requests; plain SSH uses a prominent clickable-link Compatibility Exception.
+An approved capability that opens host-local allowlisted HTTP(S) origins automatically for trusted source. Unknown origins require host confirmation; untrusted source and plain DGX SSH receive a clickable link instead of automatic opening.
 _Avoid_: General host command execution, arbitrary URI handler, guaranteed GUI on a Headless Target
 
 **Bootstrap Credential**:
