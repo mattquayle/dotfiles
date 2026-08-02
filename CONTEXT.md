@@ -152,6 +152,10 @@ _Avoid_: Installation log, secret-bearing diagnostic, successful exit code witho
 The editable repository used by a long-lived Target, normally at `~/code/dotfiles` and exposed through the stable `~/.dotfiles` compatibility link. Home Manager may create out-of-store links from it; Development Images consume immutable snapshots instead.
 _Avoid_: Nix store source, container bind mount, silently relocated checkout
 
+**Migration Baseline**:
+The exact Git revision and active Nix generation representing the last known-good Mac environment before the repository is restructured. It remains the comparison and rollback point until the migration is complete.
+_Avoid_: Environment Release, backup archive, moving main branch
+
 **Adoption Backup**:
 A timestamped, permission-restricted, host-local backup created only by an explicit adoption operation before a conflicting path is replaced by managed configuration. It lives outside the repository and is never created by an ordinary bootstrap run.
 _Avoid_: Automatic overwrite, Git-tracked backup, general backup system
