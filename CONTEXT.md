@@ -32,6 +32,14 @@ _Avoid_: Architecture-specific project pin, emulated compatibility, moving image
 An exact revision under qualification that has not been promoted to an Environment Release. It may produce gated artifacts, but no consumer treats it as supported until the complete release set is promoted.
 _Avoid_: Main branch, pre-release version range, partially supported release
 
+**Release Qualification**:
+The release-wide evidence obtainable without deploying to a personal long-lived Target, required before a Release Candidate may be promoted. It covers the exact source, dependency graph, and artifacts but does not claim successful activation on every physical host.
+_Avoid_: Fleet certification, pre-release host deployment, Target Verification
+
+**Qualification Matrix**:
+The secretless hosted checks that must pass for an exact revision across every Supported Baseline before Release Promotion. It excludes personal machines and Target-local activation.
+_Avoid_: Self-hosted runner fleet, periodic certification, local deployment checklist
+
 **Release Promotion**:
 The deliberate final transition that publishes the immutable identity of a fully qualified Release Candidate. Promotion never follows a branch automatically and cannot make a partial artifact set supported.
 _Avoid_: Successful build, merge to main, moving latest tag
@@ -55,6 +63,10 @@ _Avoid_: Automatic upgrade, Environment Release, background host update
 **Release Application**:
 The deliberate transition of one long-lived Target from its current Consumer Pin to another qualified Environment Release. Targets apply releases independently, and a failed application leaves the prior environment active.
 _Avoid_: Fleet rollout, background update, Release Promotion
+
+**Target Verification**:
+The target-local result of applying an Environment Release and passing that Target's checks. It establishes success for one Target after the release is available and never gates Release Promotion.
+_Avoid_: Release Qualification, fleet certification, manual release evidence
 
 **Environment Rollback**:
 The restoration of one Target's prior Consumer Pin and declarative generation without reverting Development State, secrets, project data, or other external state. It selects an existing Environment Release and never changes that release.
@@ -161,8 +173,8 @@ The Determinate-owned Nix installation shared by long-lived Targets. Host Bootst
 _Avoid_: Nix configuration flake, Home Manager, automatically replaced package manager
 
 **Compatibility Exception**:
-A documented Target-specific departure from exact Portable Core behavior where the platform cannot or should not provide the common behavior.
-_Avoid_: Untracked drift, arbitrary customization
+A checked-in, testable Target-specific departure from exact Portable Core behavior where the platform cannot or should not provide the common behavior. It is reconsidered when the affected capability changes rather than through calendar expiry.
+_Avoid_: Untracked drift, arbitrary customization, time-based waiver
 
 **Interactive Shell**:
 The user-facing command shell provided consistently across Targets. Zsh is the Interactive Shell; Bash remains a script and bootstrap dependency.
@@ -175,6 +187,10 @@ _Avoid_: `chsh` to a Nix store path, non-interactive shell replacement, account 
 **Native Support**:
 A compatibility guarantee that a Target builds and runs on its declared CPU and operating-system architecture without cross-architecture emulation.
 _Avoid_: Emulated support, cross-compilation guarantee
+
+**Supported Baseline**:
+An explicit operating-system family, version, and architecture combination covered by the compatibility promise. The initial baselines follow the personal Targets plus Ubuntu 24.04 and Debian 12 derived development images, rather than broad platform families.
+_Avoid_: Any Linux image, moving latest platform, best-effort compatibility
 
 **Secret Trust Domain**:
 A coarse Bitwarden Secrets Manager Project grouped by credential risk and purpose. The initial domains are `developer-core`, `package-publishing`, and `project-private`; repository-level access is enforced separately by the host broker.
